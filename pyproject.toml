@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dockerpilot"
+dynamic = ["version"]
+requires-python = ">=3.11"
+dependencies = ["typer", "rich", "pydantic"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+dockerpilot = "dockerpilot.cli:app"
+
+[tool.hatch.version]
+path = "dockerpilot/__init__.py"

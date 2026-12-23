@@ -1,0 +1,15 @@
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+
+# Python caches and build output
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
