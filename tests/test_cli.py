@@ -41,7 +41,7 @@ def test_analyze_missing_folder_is_one_line_error(tmp_path: Path) -> None:
 def test_analyze_escapes_markup_in_folder_names(write_files: WriteFiles) -> None:
     root = write_files({"[bold]x[/bold]/requirements.txt": ""})
 
-    result = runner.invoke(app, ["analyze", str(root)])
+    result = runner.invoke(app, ["analyze", str(root)], env={"COLUMNS": "200"})  # no wrapping
 
     assert result.exit_code == 0
     assert "[bold]x[/bold]" in result.output

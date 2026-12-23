@@ -23,7 +23,7 @@ from dockerpilot.utils.security import clean_for_log
 class AgentEvent:
     """Something the user may want to see while the agent works."""
 
-    kind: Literal["tool_start", "tool_end", "warning", "info"]
+    kind: Literal["step", "tool_start", "tool_end", "warning", "info"]
     message: str
     tool: str = ""
     ok: bool = True
@@ -89,6 +89,7 @@ def run_loop(
             break
 
         state.iteration += 1
+        on_event(AgentEvent("step", f"Step {state.iteration}: waiting for {context.llm.model}"))
         try:
             reply = context.llm.chat(state.messages, tools=tool_schemas)
         except OllamaError as error:
