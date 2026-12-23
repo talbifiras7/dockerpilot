@@ -4,6 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dockerpilot"
+description = "Write and check Dockerfiles with a local AI agent (Ollama)."
+readme = "README.md"
 dynamic = ["version"]
 requires-python = ">=3.11"
 dependencies = ["typer", "rich", "pydantic", "httpx"]

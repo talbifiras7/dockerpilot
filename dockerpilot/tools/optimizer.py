@@ -20,7 +20,13 @@ from dockerpilot.tools.analyzer import ensure_analysis, stack_for_model, target_
 from dockerpilot.tools.generator import strip_code_fence
 from dockerpilot.tools.manifests import clean_text
 from dockerpilot.tools.registry import Tool, ToolArgs, ToolContext, ToolError
-from dockerpilot.tools.validator import Instruction, command_words, parse_dockerfile, split_flags, stages_of
+from dockerpilot.tools.validator import (
+    command_words,
+    copies_whole_context,
+    parse_dockerfile,
+    split_flags,
+    stages_of,
+)
 
 MAX_MODEL_SUGGESTIONS = 5
 
@@ -32,13 +38,6 @@ _INSTALL_COMMAND = re.compile(
 
 def _rule(title: str, description: str, priority: Priority, reason: str) -> Suggestion:
     return Suggestion(title=title, description=description, priority=priority, reason=reason, source="rule")
-
-
-def _copies_everything(instruction: Instruction) -> bool:
-    if instruction.keyword not in ("COPY", "ADD"):
-        return False
-    flags, words = split_flags(command_words(instruction.arguments))
-    return "from" not in flags and any(source.strip("/") in ("", ".") for source in words[:-1])
 
 
 def rule_suggestions(content: str, stack: Stack, root: Path, scan: ProjectScan | None) -> list[Suggestion]:
@@ -81,7 +80,7 @@ def rule_suggestions(content: str, stack: Stack, root: Path, scan: ProjectScan |
         ))
 
     for stage in stages:
-        copy_all = next((n for n, i in enumerate(stage.instructions) if _copies_everything(i)), None)
+        copy_all = next((n for n, i in enumerate(stage.instructions) if copies_whole_context(i)), None)
         install = next(
             (n for n, i in enumerate(stage.instructions) if i.keyword == "RUN" and _INSTALL_COMMAND.search(i.arguments)),
             None,

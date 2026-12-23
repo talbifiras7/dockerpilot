@@ -345,12 +345,18 @@ def dockerignore_excludes_env(root: Path) -> bool:
     return excluded
 
 
+def copies_whole_context(instruction: Instruction) -> bool:
+    """True for COPY . . and similar: the whole project goes into the image."""
+    if instruction.keyword not in ("COPY", "ADD"):
+        return False
+    flags, words = split_flags(command_words(instruction.arguments))
+    if "from" in flags:
+        return False
+    return any(source.strip("/") in ("", ".") for source in words[:-1])
+
+
 def check_env_files(instructions: list[Instruction], state: AgentState, root: Path) -> Check:
-    copies_everything = any(
-        i.keyword in ("COPY", "ADD") and "from" not in split_flags(command_words(i.arguments))[0]
-        and any(posixpath.normpath(s.lstrip("/") or ".") == "." for s in split_flags(command_words(i.arguments))[1][:-1])
-        for i in instructions
-    )
+    copies_everything = any(copies_whole_context(instruction) for instruction in instructions)
     env_files = state.scan.env_file_count if state.scan else 0
     if env_files and copies_everything and not dockerignore_excludes_env(root):
         return Check(
