@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "dockerpilot"
 dynamic = ["version"]
 requires-python = ">=3.11"
-dependencies = ["typer", "rich", "pydantic"]
+dependencies = ["typer", "rich", "pydantic", "httpx"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
