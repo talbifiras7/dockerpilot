@@ -12,13 +12,14 @@ from dockerpilot.agent.state import AgentState
 from dockerpilot.llm.ollama import OllamaClient
 from dockerpilot.schemas.agent import AgentSettings, FinalReport, ToolCallRecord
 from dockerpilot.tools.analyzer import ANALYZE_TOOL
+from dockerpilot.tools.generator import GENERATE_TOOL
 from dockerpilot.tools.registry import ToolContext, ToolRegistry
 from dockerpilot.tools.scanner import SCAN_TOOL
 
 
 def build_registry() -> ToolRegistry:
     """Return the registry with every tool the agent may call."""
-    return ToolRegistry([SCAN_TOOL, ANALYZE_TOOL])
+    return ToolRegistry([SCAN_TOOL, ANALYZE_TOOL, GENERATE_TOOL])
 
 
 def new_state(settings: AgentSettings, started_at: float) -> AgentState:

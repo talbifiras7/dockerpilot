@@ -90,7 +90,7 @@ def analyze(
     """Show the stacks dockerpilot finds in a project, without using the AI model."""
     try:
         scan = scan_project(path)
-        analysis = analyze_project(scan)
+        analysis = analyze_project(scan, path)
     except DockerPilotError as error:
         fail(str(error), error.fix)
     except OSError as error:

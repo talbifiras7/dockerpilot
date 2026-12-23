@@ -9,6 +9,7 @@ from pathlib import Path
 from dockerpilot.schemas.agent import ToolResult
 from dockerpilot.schemas.project import ProjectScan, ScannedFile
 from dockerpilot.tools.registry import Tool, ToolArgs, ToolContext
+from dockerpilot.utils.filesystem import is_link
 from dockerpilot.utils.security import EXCLUDED_DIRS, is_env_file, is_sensitive_file
 
 MAX_FILE_SIZE = 1_000_000  # bytes; bigger relevant files are counted, not listed
@@ -102,12 +103,6 @@ RELEVANT_FILES: frozenset[str] = (
 )
 
 
-def _is_link(path: Path) -> bool:
-    """Return True for a symlink, or a Windows junction, which acts like one."""
-    is_junction = getattr(os.path, "isjunction", None)  # Python 3.12 and later
-    return os.path.islink(path) or bool(is_junction and is_junction(path))
-
-
 def scan_project(
     root: Path,
     *,
@@ -146,7 +141,7 @@ def scan_project(
         for name in dirnames:
             if name in EXCLUDED_DIRS:
                 skipped_dir_count += 1
-            elif _is_link(folder_path / name):
+            elif is_link(folder_path / name):
                 symlink_count += 1
             else:
                 kept.append(name)
@@ -173,7 +168,7 @@ def scan_project(
                 continue
 
             full_path = folder_path / name
-            if _is_link(full_path):
+            if is_link(full_path):
                 symlink_count += 1
                 continue
             if name not in RELEVANT_FILES:
