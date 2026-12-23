@@ -220,10 +220,18 @@ def run_optimize_tool(args: OptimizeArgs, context: ToolContext) -> ToolResult:
     def short(items: list[Suggestion]) -> list[dict[str, str]]:
         return [{"title": s.title, "priority": s.priority, "description": s.description} for s in items]
 
+    high = [s.title for s in rules if s.priority == "high"]
+    if high:
+        next_step = (
+            "Fix the high-priority rule issues first (" + "; ".join(high) + "): call generate_dockerfile "
+            "with them as feedback, then validate_dockerfile again, then save."
+        )
+    else:
+        next_step = "Apply useful suggestions with generate_dockerfile (feedback) and validate again, or save_dockerfile."
     data: dict = {
         "rule_issues": short(rules),
         "model_recommendations": short(recommendations),
-        "next_step": "Apply important ones with generate_dockerfile (feedback) and validate again, or save_dockerfile.",
+        "next_step": next_step,
     }
     if note:
         data["note"] = note

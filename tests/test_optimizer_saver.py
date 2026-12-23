@@ -94,6 +94,17 @@ def test_rule_and_model_suggestions_are_labelled_separately(write_files: WriteFi
     assert sources["Add a .dockerignore file"] == "rule"
 
 
+def test_high_priority_rule_issues_are_named_in_the_next_step(write_files: WriteFiles) -> None:
+    root = write_files({**PROJECT, ".dockerignore": ".git\n"})
+    context = make_context(root, FakeOllama(replies=[{"content": '{"suggestions": []}'}]))
+    context.state.candidate.content = CONTENT.replace("USER app\n", "")
+
+    result = REGISTRY.call("optimize_dockerfile", {}, context)
+
+    assert "Run as a non-root user" in result.data["next_step"]
+    assert "generate_dockerfile" in result.data["next_step"]
+
+
 def test_model_failure_still_gives_rule_issues(write_files: WriteFiles) -> None:
     fake = FakeOllama(replies=[httpx.Response(500, json={"error": "boom"})])
 

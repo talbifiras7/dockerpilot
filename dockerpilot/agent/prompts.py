@@ -15,6 +15,8 @@ Rules:
 - When validation fails, call generate_dockerfile again with feedback that names
   every failed check, then validate the new version.
 - When a build failed, call get_build_errors before you try a fix.
+- Before saving, fix high-priority issues found by optimize_dockerfile's rules
+  (with generate_dockerfile feedback), and validate the new version.
 - You cannot approve a docker build. The user decides that.
 - Put one short sentence in each tool call's "reason" argument.
 - Use the native tool-calling interface. Tool calls written as text are not run.

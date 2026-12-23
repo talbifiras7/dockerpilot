@@ -170,6 +170,9 @@ same rule there.
   `--max-minutes` if needed.
 - Small models make mistakes. They may invent start commands or ports; the
   validator catches these, but the agent might not fix them within the limits.
+- The model's recommendations are labelled as such because they can be wrong
+  (in testing, qwen3:8b claimed python:3.12-bookworm is smaller than -slim).
+  The rule issues are deterministic; the model's ideas are only ideas.
 - Only Python, Node.js, Java and Go are supported. Monorepos with several
   stacks need `--stack`.
 - Start commands come only from evidence. A FastAPI or Django project without a
