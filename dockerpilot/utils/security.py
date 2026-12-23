@@ -3,6 +3,7 @@
 import re
 from fnmatch import fnmatchcase
 from pathlib import Path
+from typing import Any
 
 from rich.markup import escape
 
@@ -103,6 +104,23 @@ def redact_secrets(text: str) -> str:
         else:
             text = pattern.sub(REDACTED, text)
     return text
+
+
+MAX_LOG_TEXT = 200
+
+
+def clean_for_log(value: Any) -> Any:
+    """Return value with secrets redacted and long text shortened, for the tool-call log."""
+    if isinstance(value, str):
+        cleaned = redact_secrets(value)
+        return cleaned if len(cleaned) <= MAX_LOG_TEXT else cleaned[:MAX_LOG_TEXT] + "..."
+    if isinstance(value, dict):
+        return {str(key): clean_for_log(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [clean_for_log(item) for item in value]
+    if isinstance(value, bool | int | float) or value is None:
+        return value
+    return clean_for_log(str(value))
 
 
 _CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")

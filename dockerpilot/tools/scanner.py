@@ -6,7 +6,9 @@ The scanner looks at file names and sizes only. It never opens a file.
 import os
 from pathlib import Path
 
+from dockerpilot.schemas.agent import ToolResult
 from dockerpilot.schemas.project import ProjectScan, ScannedFile
+from dockerpilot.tools.registry import Tool, ToolArgs, ToolContext
 from dockerpilot.utils.security import EXCLUDED_DIRS, is_env_file, is_sensitive_file
 
 MAX_FILE_SIZE = 1_000_000  # bytes; bigger relevant files are counted, not listed
@@ -203,3 +205,44 @@ def scan_project(
         truncated=bool(reasons),
         truncation_reasons=reasons,
     )
+
+
+# The scan_project tool the agent calls.
+
+MAX_FILES_FOR_MODEL = 80
+
+
+class ScanArgs(ToolArgs):
+    """scan_project takes no arguments besides the reason."""
+
+
+def run_scan_tool(args: ScanArgs, context: ToolContext) -> ToolResult:
+    scan = scan_project(context.settings.project_root)
+    context.state.scan = scan
+    paths = [file.path for file in scan.files]
+    summary = f"Found {len(paths)} relevant files; {scan.sensitive_count} sensitive files were counted, not read"
+    if scan.truncated:
+        summary += " (scan incomplete)"
+    return ToolResult(
+        ok=True,
+        summary=summary,
+        data={
+            "relevant_files": paths[:MAX_FILES_FOR_MODEL],
+            "more_relevant_files": max(0, len(paths) - MAX_FILES_FOR_MODEL),
+            "sensitive_files_not_read": scan.sensitive_count,
+            "symlinks_not_followed": scan.symlink_count,
+            "truncated": scan.truncated,
+            "truncation_reasons": scan.truncation_reasons,
+        },
+    )
+
+
+SCAN_TOOL = Tool(
+    name="scan_project",
+    description=(
+        "List the project's relevant files (manifests, lockfiles, Docker files, entry points) "
+        "by name and size. Opens no file. Sensitive files are only counted."
+    ),
+    args_model=ScanArgs,
+    run=run_scan_tool,
+)

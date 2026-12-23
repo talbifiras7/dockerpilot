@@ -5,7 +5,9 @@ contradicts itself, it says "unknown" and explains why in a note.
 """
 
 import posixpath
+from typing import Any
 
+from dockerpilot.schemas.agent import ToolResult
 from dockerpilot.schemas.project import EntryPoint, Evidence, Language, ProjectAnalysis, ProjectScan, Stack
 from dockerpilot.tools.scanner import (
     DOCKER_FILES,
@@ -13,7 +15,9 @@ from dockerpilot.tools.scanner import (
     JAVA_FILES,
     NODE_FILES,
     PYTHON_FILES,
+    scan_project,
 )
+from dockerpilot.tools.registry import Tool, ToolArgs, ToolContext
 
 MANIFESTS: dict[Language, frozenset[str]] = {
     "python": PYTHON_FILES,
@@ -208,3 +212,53 @@ def analyze_project(scan: ProjectScan) -> ProjectAnalysis:
     if scan.truncated:
         analysis.notes.append("The scan is incomplete: " + "; ".join(scan.truncation_reasons) + ".")
     return analysis
+
+
+# The analyze_project tool the agent calls.
+
+
+class AnalyzeArgs(ToolArgs):
+    """analyze_project takes no arguments besides the reason."""
+
+
+def stack_for_model(stack: Stack) -> dict[str, Any]:
+    """The facts about one stack that the model may see."""
+    return {
+        "folder": stack.folder,
+        "language": stack.language,
+        "package_manager": stack.package_manager,
+        "entry_points": [entry.path for entry in stack.entry_points],
+        "notes": stack.notes,
+    }
+
+
+def run_analyze_tool(args: AnalyzeArgs, context: ToolContext) -> ToolResult:
+    state = context.state
+    if state.scan is None:
+        state.scan = scan_project(context.settings.project_root)
+    analysis = analyze_project(state.scan)
+    state.analysis = analysis
+    if analysis.stacks:
+        summary = f"Found {len(analysis.stacks)} stack(s): " + ", ".join(s.label for s in analysis.stacks)
+    else:
+        summary = "No supported stack was found"
+    return ToolResult(
+        ok=True,
+        summary=summary,
+        data={
+            "stacks": [stack_for_model(stack) for stack in analysis.stacks],
+            "docker_files": analysis.docker_files,
+            "notes": analysis.notes,
+        },
+    )
+
+
+ANALYZE_TOOL = Tool(
+    name="analyze_project",
+    description=(
+        "Find the project's stacks (one per language per folder) with package manager and "
+        "entry points. Scans the project first if needed."
+    ),
+    args_model=AnalyzeArgs,
+    run=run_analyze_tool,
+)
