@@ -18,6 +18,7 @@ from dockerpilot.llm.ollama import OllamaError
 from dockerpilot.schemas.agent import DockerfileCandidate, ToolResult
 from dockerpilot.schemas.project import Stack
 from dockerpilot.tools.analyzer import ensure_analysis, stack_for_model, target_stack
+from dockerpilot.tools.diagnostics import relevant_error_lines
 from dockerpilot.tools.manifests import clean_text
 from dockerpilot.tools.registry import Tool, ToolArgs, ToolContext, ToolError
 
@@ -83,7 +84,8 @@ def problems_to_fix(state: AgentState) -> list[str]:
         problems += [f"{check.name}: {check.message}" for check in validation.failed_checks()]
     build = state.current_build()
     if build and build.status != "passed":
-        problems.append(f"docker build {build.status}. Relevant output:\n{build.output}")
+        lines = "\n".join(relevant_error_lines(build.output))
+        problems.append(f"docker build {build.status}. Relevant output:\n{lines}")
     return problems
 
 

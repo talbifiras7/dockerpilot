@@ -101,6 +101,7 @@ class AgentSettings(BaseModel):
     output: Path = Path("Dockerfile")
     force: bool = False
     build: bool = False
+    build_timeout: float = 600.0
     interactive: bool = False
     max_iterations: int = 15
     max_seconds: float = 15 * 60

@@ -89,3 +89,47 @@ def _chat_body(model: str, message: dict) -> dict:
 def tool_call(name: str, **arguments) -> dict:
     """Return a scripted assistant message that calls one tool natively."""
     return {"content": "", "tool_calls": [{"function": {"name": name, "arguments": arguments}}]}
+
+
+class FakeDocker:
+    """A stand-in for DockerRunner that records every docker command."""
+
+    def __init__(
+        self,
+        available: bool = True,
+        check_returncode: int = 0,
+        check_output: str = "",
+        build_returncode: int = 0,
+        build_output: str = "#1 DONE",
+        resource_limits: bool = True,
+    ) -> None:
+        self.available = available
+        self.check_returncode = check_returncode
+        self.check_output = check_output
+        self.build_returncode = build_returncode
+        self.build_output = build_output
+        self.resource_limits = resource_limits
+        self.calls: list[list[str]] = []
+        self.built_dockerfiles: list[tuple[str, str]] = []  # (path, content) at build time
+
+    def run(self, args: list[str], timeout: float):
+        from dockerpilot.utils.docker import CommandResult
+
+        assert isinstance(args, list) and all(isinstance(a, str) for a in args)
+        self.calls.append(list(args))
+        if args[0] == "version":
+            return CommandResult(0 if self.available else 1, "27.3.1" if self.available else "cannot connect")
+        if args[:2] == ["build", "--check"]:
+            return CommandResult(self.check_returncode, self.check_output)
+        if args[:3] == ["buildx", "build", "--help"]:
+            return CommandResult(0, "--resource stringArray  Resource limits" if self.resource_limits else "--tag")
+        if args[:2] == ["buildx", "build"]:
+            path = args[args.index("--file") + 1]
+            self.built_dockerfiles.append((path, Path(path).read_text(encoding="utf-8")))
+            return CommandResult(self.build_returncode, self.build_output)
+        if args[:2] == ["image", "rm"]:
+            return CommandResult(0, "")
+        raise AssertionError(f"unexpected docker command: {args}")
+
+    def builds(self) -> list[list[str]]:
+        return [call for call in self.calls if call[:2] == ["buildx", "build"] and "--help" not in call]

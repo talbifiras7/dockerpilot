@@ -24,6 +24,7 @@ from dockerpilot.tools.manifests import (
     MAX_DEPENDENCIES,
     PARSERS,
     ManifestFacts,
+    find_ports,
     parse_dockerfile_ports,
     parse_procfile,
 )
@@ -499,6 +500,7 @@ def target_stack(analysis: ProjectAnalysis, settings: AgentSettings) -> Stack:
         if not tokens:
             raise ToolError("--start-command could not be split into words.", needs_user=True)
         stack.start_commands = [make_start_command(tokens, "given by the user with --start-command")]
+        _add_ports(stack, find_ports(settings.start_command), "in the user's --start-command")
     _add_ports(stack, settings.ports, "given by the user with --port")
     return stack
 
