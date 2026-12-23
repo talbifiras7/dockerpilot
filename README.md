@@ -173,6 +173,9 @@ same rule there.
 - The model's recommendations are labelled as such because they can be wrong
   (in testing, qwen3:8b claimed python:3.12-bookworm is smaller than -slim).
   The rule issues are deterministic; the model's ideas are only ideas.
+- The whole conversation is resent every step. A long run can outgrow the
+  8192-token context window, and Ollama then silently drops the oldest
+  messages. Raise `--context-size` if a run goes off track late.
 - Only Python, Node.js, Java and Go are supported. Monorepos with several
   stacks need `--stack`.
 - Start commands come only from evidence. A FastAPI or Django project without a
