@@ -17,7 +17,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate     Linux and macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 
-ollama pull qwen3:8b
+ollama pull qwen3:4b
 ```
 
 Docker is optional. Without it, the Docker checks are reported as skipped.
@@ -35,7 +35,7 @@ Useful `generate` options:
 
 | Option | Meaning |
 | --- | --- |
-| `--model NAME` | Ollama model, default `qwen3:8b`. It must support tool calling. |
+| `--model NAME` | Ollama model, default `qwen3:4b`. It must support tool calling. |
 | `--output PATH` | Where to save, inside the project. Default `Dockerfile`. |
 | `--force` | Overwrite the output file if it exists. Otherwise you are asked, or nothing is written. |
 | `--build` | Also run a real `docker build`. See "Builds" below. |
