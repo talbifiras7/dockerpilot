@@ -100,11 +100,11 @@ was saved.
 
 ## Architecture
 
-![DockerPilot system architecture](docs/architecture/system-architecture.svg)
+![DockerPilot system architecture](docs/architecture/system-architecture.png)
 
-- [Agent execution workflow](docs/architecture/agent-workflow.svg): how one task
+- [Agent execution workflow](docs/architecture/agent-workflow.png): how one task
   runs, from start to end.
-- [Security architecture](docs/architecture/security-architecture.svg): how
+- [Security architecture](docs/architecture/security-architecture.png): how
   unsafe or unauthorized actions are prevented.
 - [Architecture document](docs/architecture/architecture.md): the full details.
 
