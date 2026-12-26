@@ -98,6 +98,16 @@ The final report is built from the state, never from what the model says. The
 run counts as succeeded only when the current Dockerfile passed validation and
 was saved.
 
+## Architecture
+
+![DockerPilot system architecture](docs/architecture/system-architecture.svg)
+
+- [Agent execution workflow](docs/architecture/agent-workflow.svg): how one task
+  runs, from start to end.
+- [Security architecture](docs/architecture/security-architecture.svg): how
+  unsafe or unauthorized actions are prevented.
+- [Architecture document](docs/architecture/architecture.md): the full details.
+
 ## Security rules
 
 - **Files are untrusted.** The scanner looks at names and sizes only. The

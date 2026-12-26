@@ -1,0 +1,127 @@
+%% DockerPilot system architecture (v0.1.0)
+%% Companion files: architecture.png (infographic) and architecture.md (details).
+%% Every node exists in the code. Section numbers match architecture.png.
+%% Red dashed groups are trust boundaries: what comes out of them is not trusted.
+flowchart TB
+    subgraph INPUTS["1. Inputs and trigger"]
+        DEV(["Developer at the terminal"])
+        OPTS["Command options<br/>version, analyze, generate"]
+    end
+
+    subgraph ORCH["2. Agent orchestration: one process, one agent"]
+        CLI["CLI<br/>cli.py"]
+        SETUP["Run setup<br/>agent/agent.py"]
+        LOOP["Agent loop<br/>agent/loop.py"]
+        STATE[("AgentState, in memory<br/>agent/state.py")]
+        REPORT["Final report<br/>built from state only"]
+    end
+
+    subgraph LLM["3. LLM, local by default (untrusted output)"]
+        CLIENT["Ollama client<br/>llm/ollama.py"]
+        OLLAMA{{"Ollama HTTP API<br/>one model, three roles"}}
+    end
+
+    REG{"4. Tool registry<br/>validation gate<br/>tools/registry.py"}
+
+    subgraph TOOLS["5. Tools, called in any order the model chooses"]
+        SCAN["scan_project"]
+        ANALYZE["analyze_project"]
+        GENERATE["generate_dockerfile"]
+        VALIDATE["validate_dockerfile"]
+        ERRORS["get_build_errors"]
+        OPTIMIZE["optimize_dockerfile"]
+        SAVE["save_dockerfile"]
+    end
+
+    subgraph PROJECT["6. Project (untrusted)"]
+        NAMES[/"File names and sizes"/]
+        MANIFESTS[/"Allowlisted manifests"/]
+        SECRETS[/"Sensitive files<br/>counted, never opened"/]
+    end
+
+    subgraph HUMAN["7. Human in the loop"]
+        APPROVE_BUILD{"Build approval<br/>--build or yes"}
+        APPROVE_WRITE{"Overwrite approval<br/>--force or yes"}
+        NEEDS_INPUT["Missing information<br/>run stops as needs_input"]
+    end
+
+    subgraph GUARDS["8. Shared safeguards"]
+        READER["Guarded reader<br/>utils/filesystem.py"]
+        EVIDENCE["Evidence rules<br/>analyzer.py, validator.py"]
+        REDACT["Redaction and escaping<br/>utils/security.py"]
+        RUNNER["Docker runner<br/>utils/docker.py"]
+    end
+
+    subgraph DOCKERENV["9. Docker (optional)"]
+        DOCKER{{"Docker CLI and daemon"}}
+    end
+
+    subgraph OUTPUTS["10. Outputs"]
+        TERMINAL["Terminal report"]
+        LOG[("Tool-call log<br/>JSON lines, --log only")]
+        EXIT["Exit code"]
+        DOCKERFILE[("Dockerfile")]
+    end
+
+    %% Main execution flow
+    DEV --> OPTS --> CLI
+    CLI -->|"generate"| SETUP --> LOOP
+    LOOP <-->|"conversation / tool calls"| CLIENT
+    CLIENT <-->|"HTTP"| OLLAMA
+    LOOP <-->|"tool call / result"| REG
+    REG <-->|"checked call / result"| TOOLS
+    LOOP <-->|"state"| STATE
+    STATE --> REPORT
+
+    %% The tools also update AgentState, through ToolContext.
+    %% The analyze command calls scan and analyze directly, without the model.
+    CLI -.->|"analyze command, no LLM"| ANALYZE
+
+    %% Project access. validate_dockerfile also uses the reader, for .dockerignore.
+    NAMES --> SCAN
+    SECRETS -->|"count only"| SCAN
+    MANIFESTS --> READER
+    ANALYZE <-->|"reads"| READER
+
+    %% Structured JSON requests made inside tools
+    GENERATE <-->|"JSON request"| CLIENT
+    OPTIMIZE <-->|"JSON request"| CLIENT
+
+    %% Safeguards and Docker. Redaction also cleans facts and the log.
+    VALIDATE --> EVIDENCE
+    ERRORS --> REDACT
+    VALIDATE -->|"lint, approved build"| RUNNER
+    RUNNER <--> DOCKER
+
+    %% Human decisions
+    VALIDATE <-.->|"asks"| APPROVE_BUILD
+    SAVE <-.->|"asks"| APPROVE_WRITE
+    TOOLS -.->|"needs_user"| NEEDS_INPUT
+
+    %% Results
+    SAVE -->|"valid candidate only"| DOCKERFILE
+    REPORT --> TERMINAL & EXIT & LOG
+
+    classDef input fill:#EFF6FF,stroke:#2563EB,color:#0B1F3A
+    classDef core fill:#0B1F3A,stroke:#0B1F3A,color:#FFFFFF
+    classDef tool fill:#F0FDFA,stroke:#0F766E,color:#0B1F3A
+    classDef external fill:#F5F3FF,stroke:#7C3AED,color:#0B1F3A
+    classDef store fill:#F1F5F9,stroke:#475569,color:#0B1F3A
+    classDef guard fill:#FFF1F2,stroke:#BE123C,color:#0B1F3A
+    classDef human fill:#FFFBEB,stroke:#B45309,color:#0B1F3A
+    classDef output fill:#F0FDF4,stroke:#15803D,color:#0B1F3A
+    classDef data fill:#F8FAFC,stroke:#64748B,color:#0B1F3A
+
+    class DEV,OPTS input
+    class CLI,SETUP,LOOP,REPORT,CLIENT core
+    class SCAN,ANALYZE,GENERATE,VALIDATE,ERRORS,OPTIMIZE,SAVE tool
+    class OLLAMA,DOCKER external
+    class STATE,LOG,DOCKERFILE store
+    class REG,READER,EVIDENCE,REDACT,RUNNER guard
+    class APPROVE_BUILD,APPROVE_WRITE,NEEDS_INPUT human
+    class TERMINAL,EXIT output
+    class NAMES,MANIFESTS,SECRETS data
+
+    style LLM fill:#FFFFFF,stroke:#BE123C,stroke-width:2px,stroke-dasharray:8 5
+    style PROJECT fill:#FFFFFF,stroke:#BE123C,stroke-width:2px,stroke-dasharray:8 5
+    style DOCKERENV fill:#FFFFFF,stroke:#BE123C,stroke-width:2px,stroke-dasharray:8 5

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from dockerpilot.errors import DockerPilotError
 
-DEFAULT_MODEL = "qwen3:8b"
+DEFAULT_MODEL = "qwen3:4b"
 DEFAULT_URL = "http://localhost:11434"
 URL_ENV_VAR = "DOCKERPILOT_OLLAMA_URL"
 DEFAULT_READ_TIMEOUT = 600.0  # seconds; local models on a laptop can be slow
